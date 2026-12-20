@@ -103,3 +103,4 @@ Back up `.env` too: losing FERNET_KEY makes saved bot tokens unreadable. Backups
 
 ## Known limits
 Storage quota is app-level (checked on upload/edit); bots can still write beyond it through their own code, so add host-enforced disk quotas for a hard cap. Email verification, forgot-password, payment processing, and subscription upgrades are not implemented. Login throttling is in-memory and does not protect multi-instance deployments; apply rate limits at the HTTPS proxy. Console is output-only (no stdin).
+# mac-bot-hosting

@@ -13,12 +13,19 @@ if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
 fi
 command -v systemctl >/dev/null || { echo "systemd is required on the Ubuntu server"; exit 1; }
 command -v docker >/dev/null || { echo "Docker not found"; exit 1; }
+command -v git >/dev/null || { echo "git not found; install it with apt-get install git"; exit 1; }
+command -v flock >/dev/null || { echo "flock not found; install util-linux"; exit 1; }
 docker compose version >/dev/null || { echo "Docker Compose v2 plugin required"; exit 1; }
 systemctl enable --now docker
 if [ ! -f .env ]; then
   DBP=$(openssl rand -hex 16); ROOTP=$(openssl rand -hex 16); ADMINP=$(openssl rand -hex 24)
   read -rp "Admin email: " AEMAIL
   read -rp "Local port for the HTTPS reverse proxy [8808]: " PORT; PORT=${PORT:-8808}
+  read -rp "GitHub repository URL [https://github.com/arkabarua69/mac-bot-hosting.git]: " DEPLOY_REPO_URL
+  DEPLOY_REPO_URL=${DEPLOY_REPO_URL:-https://github.com/arkabarua69/mac-bot-hosting.git}
+  read -rp "GitHub deployment branch [main]: " DEPLOY_BRANCH
+  DEPLOY_BRANCH=${DEPLOY_BRANCH:-main}
+  DEPLOY_WEBHOOK_SECRET=$(openssl rand -hex 32)
   if ! [[ "$AEMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
     echo "Enter a valid admin email address" >&2
     exit 1
@@ -52,8 +59,21 @@ BOT_IMAGE_NODE=gunjon/runner-node:latest
 EMAIL_VERIFICATION=false
 ADMIN_EMAIL=$AEMAIL
 ADMIN_PASSWORD=$ADMINP
+DEPLOY_REPO_URL=$DEPLOY_REPO_URL
+DEPLOY_BRANCH=$DEPLOY_BRANCH
+DEPLOY_WEBHOOK_PORT=9001
+DEPLOY_WEBHOOK_SECRET=$DEPLOY_WEBHOOK_SECRET
 ENV
   echo ">>> Admin login: $AEMAIL / $ADMINP   (saved in .env)"
+  echo ">>> GitHub webhook secret: $DEPLOY_WEBHOOK_SECRET"
+fi
+grep -q '^DEPLOY_REPO_URL=' .env || echo "DEPLOY_REPO_URL=https://github.com/arkabarua69/mac-bot-hosting.git" >> .env
+grep -q '^DEPLOY_BRANCH=' .env || echo "DEPLOY_BRANCH=main" >> .env
+grep -q '^DEPLOY_WEBHOOK_PORT=' .env || echo "DEPLOY_WEBHOOK_PORT=9001" >> .env
+if ! grep -q '^DEPLOY_WEBHOOK_SECRET=' .env; then
+  DEPLOY_WEBHOOK_SECRET=$(openssl rand -hex 32)
+  echo "DEPLOY_WEBHOOK_SECRET=$DEPLOY_WEBHOOK_SECRET" >> .env
+  echo ">>> GitHub webhook secret: $DEPLOY_WEBHOOK_SECRET"
 fi
 chmod 600 .env
 
@@ -112,6 +132,10 @@ WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now mac-bot-hosting.service
+chmod 750 deploy/redeploy.sh
+sed "s|__PROJECT_DIR__|$PROJECT_DIR|g" deploy/mac-bot-hosting-deploy.service > /etc/systemd/system/mac-bot-hosting-deploy.service
+systemctl daemon-reload
+systemctl enable --now mac-bot-hosting-deploy.service
 echo "Mac Bot Hosting is running in the background."
 echo "Local reverse-proxy upstream: http://127.0.0.1:$PORT"
 echo "Service status: systemctl status mac-bot-hosting"

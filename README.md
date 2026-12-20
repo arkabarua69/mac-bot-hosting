@@ -26,7 +26,7 @@ Use Ubuntu 22.04/24.04 on a CPU/VM that exposes x86-64-v2 features to containers
        sudo chmod a+r /etc/apt/keyrings/docker.asc
        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
        sudo apt-get update
-       sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin unzip
+       sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin unzip git
        sudo systemctl enable --now docker
 
 2. On Windows, package only the required source/configuration files from the project directory (this intentionally excludes `.env`, local databases, and backups):
@@ -57,6 +57,23 @@ Use Ubuntu 22.04/24.04 on a CPU/VM that exposes x86-64-v2 features to containers
        sudo certbot --nginx -d macbot.qd.je
 
    The site will be available at `https://macbot.qd.je` after DNS and certificate setup. The provided proxy template includes WebSocket upgrades and basic request limits; public chat writes are rate-limited while message polling is not. If you chose a port other than `8808`, change each `127.0.0.1:8808` upstream in `/etc/nginx/sites-available/mac-bot-hosting` to that port. Keep the app port private; only expose HTTPS.
+
+### Automatic redeploy on GitHub push
+
+The installer creates `mac-bot-hosting-deploy.service`, which accepts signed GitHub push webhooks on `127.0.0.1:9001`. The Nginx template proxies `https://macbot.qd.je/deploy/github` to it. After DNS, Nginx and HTTPS are configured:
+
+1. Copy the GitHub webhook secret printed by `install.sh` (or read `DEPLOY_WEBHOOK_SECRET` from `/opt/mac-bot-hosting/.env`) and keep it secret.
+2. In GitHub: **Repository → Settings → Webhooks → Add webhook**.
+3. Set Payload URL to `https://macbot.qd.je/deploy/github`, Content type to `application/json`, Secret to the value above, and choose **Just the push event**.
+4. Set `DEPLOY_REPO_URL` and `DEPLOY_BRANCH` in `.env` if they differ from the installer defaults. Public HTTPS repositories work without a token; private repositories require server-side Git credentials configured for the deploy process.
+5. Push to the configured branch. GitHub should receive `202 Deployment started`, and `/opt/mac-bot-hosting/deploy.log` will contain the deploy output.
+
+To test locally on the server:
+
+    sudo systemctl status mac-bot-hosting-deploy
+    tail -f /opt/mac-bot-hosting/deploy.log
+
+The deploy service fetches/reset-hard the configured branch, rebuilds the two bot runner images, and runs `docker compose -p gunjon up -d --build`. Local `.env`, host data, and backups are not fetched or deleted by the deploy script; do not store production `.env` in Git.
 
 The stack runs detached and starts on reboot through systemd plus Docker's `unless-stopped` restart policy. Useful commands:
 

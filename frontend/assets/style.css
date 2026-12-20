@@ -325,3 +325,96 @@ body.admin-sidebar-collapsed .admin-sidebar .sidebar-footer .admin-panel-link,bo
 }
 .pricing-grid a.btn.primary[href="/panel/?tab=billing"]{background:#fff;border-color:#d1d5db;color:#000;box-shadow:none}
 .pricing-grid a.btn.primary[href="/panel/?tab=billing"]:hover{background:#fff;border-color:#d1d5db;color:#000}
+
+/* Responsive layout polish for phone and tablet screens */
+@media(max-width:1100px){
+  .bot-ref-grid{grid-template-columns:220px minmax(0,1fr)!important}
+  .bot-ref-col.bot-editor{grid-column:1/-1;border-top:1px solid #e4e6ee;border-right:0}
+  .bot-ref-terminal,.bot-ref-terminal #term{height:360px!important;min-height:360px!important}
+  .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .overview-panels{grid-template-columns:1fr}
+  .billing-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:900px){
+  body.app-shell,body.app-shell.admin-shell,body.sidebar-collapsed.app-shell,body.sidebar-collapsed.app-shell.admin-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+  .sidebar,.admin-sidebar,body.sidebar-collapsed.app-shell:not(.admin-shell) .sidebar,body.sidebar-collapsed.admin-shell .admin-sidebar{width:100%!important;height:auto!important;max-height:none!important;position:sticky!important;top:0!important;z-index:40!important;border-right:0;border-bottom:1px solid var(--border);padding:8px!important}
+  .sidebar-header,.sidebar-profile,.sidebar-deploy,.sidebar-top-toggle{width:auto!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+  .sidebar-nav{width:100%!important;max-width:none!important;display:flex!important;flex-direction:row!important;gap:6px!important;overflow-x:auto!important;padding:6px 0 2px!important;-webkit-overflow-scrolling:touch}
+  .sidebar-nav button{height:auto!important;min-height:40px;flex:0 0 auto;justify-content:flex-start!important;padding:8px 12px!important}
+  .sidebar-nav .nav-label,.toggle-label,.sidebar-profile-copy,.sidebar-deploy-copy{display:inline!important}
+  .sidebar-footer{display:none!important}
+  .sidebar-top-toggle{display:none!important}
+  .app-main{width:100%;min-width:0}
+  .app-topbar{height:auto!important;min-height:58px;padding:10px 14px!important}
+  .app-content,.admin-wrap{width:100%;min-width:0;padding:14px!important}
+  .grid,#fg,#st,#wh,#pg{gap:12px}
+  .card.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:640px}
+  .messenger-thread table{min-width:0}
+  .public-nav{padding-left:16px!important;padding-right:16px!important}
+  .public-nav nav{display:none}
+  .public-actions{margin-left:auto}
+  .hero-pro{grid-template-columns:1fr!important}
+  .hero-console{max-width:100%}
+  .contact-layout{grid-template-columns:1fr!important}
+  .bot-ref-grid{grid-template-columns:220px minmax(0,1fr)!important}
+  .bot-ref-col.bot-editor{grid-column:1/-1}
+  .workspace-editor-grid{grid-template-columns:1fr!important}
+  .workspace-stats,.bot-ref-meters{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .billing-grid,.billing-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .messenger-shell{width:100%}
+}
+
+@media(max-width:860px){
+  .bot-ref-grid{grid-template-columns:1fr!important}
+  .bot-ref-col{grid-column:auto!important;border-right:0;border-bottom:1px solid #e4e6ee}
+  .bot-ref-col.bot-editor{grid-column:auto!important}
+  .bot-ref-terminal,.bot-ref-terminal #term{height:320px!important;min-height:320px!important}
+  .bot-ref-meters{grid-template-columns:1fr!important}
+  .overview-panels{grid-template-columns:1fr}
+  .messenger-shell{grid-template-columns:240px minmax(0,1fr)}
+}
+
+@media(max-width:600px){
+  body{overflow-x:hidden}
+  .public-nav{gap:6px}
+  .public-nav .logo>span:last-child{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .public-actions #bl{padding:8px 9px}
+  .hero-pro{padding:38px 16px!important}
+  .hero-copy h1{font-size:38px!important}
+  .hero-console{height:320px}
+  .console-status{grid-template-columns:1fr 1fr}
+  .console-chart{height:120px}
+  .public-section{padding-left:16px!important;padding-right:16px!important}
+  .grid,#fg,#st,#wh,#pg{grid-template-columns:1fr!important}
+  .hero-actions{width:100%}
+  .hero-actions>*{width:100%}
+  .contact-fields{grid-template-columns:1fr!important}
+  .app-content,.admin-wrap{padding:10px!important}
+  .page-title h1,.messenger-page-title h1{font-size:22px}
+  .tabs{overflow-x:auto;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch}
+  .tabs button{flex:0 0 auto}
+  .overview-grid,.billing-resource-grid,.workspace-stats,.bot-ref-meters{grid-template-columns:1fr!important}
+  .quick-actions{grid-template-columns:1fr 1fr}
+  .bot-ref-top{flex-direction:column}
+  .bot-ref-actions{gap:6px!important}
+  .bot-ref-actions button{flex:1 1 calc(50% - 6px)}
+  .bot-ref-terminal,.bot-ref-terminal #term{height:280px!important;min-height:280px!important}
+  #mg .editor-actions{grid-template-columns:1fr!important}
+  #mg .editor-actions button:first-child{grid-column:auto!important}
+  .messenger-shell{grid-template-columns:1fr!important;height:calc(100dvh - 145px)!important}
+  .messenger-sidebar{display:none}
+  .messenger-chat{grid-column:1}
+  .messenger-bubble{max-width:88%}
+  .messenger-composer{padding:8px!important}
+  .messenger-chat-body{padding:16px 12px!important}
+  .admin-reply{flex-direction:column}
+  .admin-reply input,.admin-reply button{width:100%}
+  .billing-grid{grid-template-columns:1fr}
+  .branding-card{gap:16px}
+  .support-panel{height:min(480px,calc(100dvh - 90px))}
+  dialog,dialog.app-popup{max-height:calc(100dvh - 24px);overflow-y:auto}
+  .app-popup-actions{flex-direction:column-reverse}
+  .app-popup-actions>*{width:100%}
+}

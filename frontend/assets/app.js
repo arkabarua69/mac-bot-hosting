@@ -13,3 +13,77 @@ function promptInPage(message,options={}){return new Promise(resolve=>{const{dia
 async function need(role){try{const u=await api('/auth/me');if(role&&u.role!==role)throw 0;return u}catch(e){location='/';throw e}}
 function initSidebarToggle(storageKey,collapsedClass){const button=document.getElementById('sidebar-toggle'),label=button.querySelector('.toggle-label');const setCollapsed=collapsed=>{document.body.classList.toggle(collapsedClass,collapsed);button.classList.toggle('is-collapsed',collapsed);label.textContent=collapsed?'Expand sidebar':'Collapse sidebar';button.setAttribute('aria-label',collapsed?'Expand sidebar':'Collapse sidebar');button.setAttribute('aria-expanded',String(!collapsed));button.title=collapsed?'Expand sidebar':'Collapse sidebar';localStorage.setItem(storageKey,collapsed?'1':'0')};setCollapsed(localStorage.getItem(storageKey)==='1');button.addEventListener('click',()=>setCollapsed(!document.body.classList.contains(collapsedClass)))}
 const tryit=f=>async(...a)=>{try{await f(...a)}catch(e){notify(e.message,'error')}};
+
+function initMobileAppNavigation(){
+ if(!matchMedia('(max-width:900px)').matches)return;
+ const source=document.querySelector('.sidebar-nav');
+ if(!source)return;
+
+ const top=document.createElement('nav');
+ top.className='mobile-top-nav';
+ top.setAttribute('aria-label','Application sections');
+
+ const bottom=document.createElement('nav');
+ bottom.className='mobile-bottom-nav';
+ bottom.setAttribute('aria-label','Primary navigation');
+
+ const isAdmin=document.body.classList.contains('admin-shell');
+ const overview=source.querySelector(isAdmin?'[data-nav="Overview"]':'[data-tab="ov"]');
+ const primary=source.querySelector(isAdmin?'[data-nav="Messages"]':'[data-tab="bots"]');
+
+ function trigger(sourceButton){
+  if(sourceButton) sourceButton.click();
+  document.body.classList.remove('mobile-menu-open');
+ }
+
+ function addAction(target,sourceButton,className){
+  if(!sourceButton)return;
+  const button=document.createElement('button');
+  button.type='button';
+  button.className=className;
+  const icon=sourceButton.querySelector('.nav-icon')?.textContent||'';
+  const label=sourceButton.querySelector('.nav-label')?.textContent||sourceButton.textContent.trim();
+  button.innerHTML=`<span class="nav-icon">${icon}</span><span class="nav-label">${label}</span>`;
+  button.addEventListener('click',()=>trigger(sourceButton));
+  target.append(button);
+ }
+
+ addAction(bottom,overview,'mobile-bottom-action');
+ const menu=document.createElement('button');
+ menu.type='button';
+ menu.className='mobile-menu-action';
+ menu.innerHTML='<span class="nav-icon">☰</span><span class="nav-label">Menu</span>';
+ menu.setAttribute('aria-expanded','false');
+ menu.addEventListener('click',()=>{
+  const open=document.body.classList.toggle('mobile-menu-open');
+  menu.setAttribute('aria-expanded',String(open));
+ });
+ bottom.append(menu);
+ addAction(bottom,primary,'mobile-bottom-action');
+
+ [...source.querySelectorAll('button')].forEach(button=>{
+  if(button===overview||button===primary)return;
+  const clone=document.createElement('button');
+  clone.type='button';
+  const label=button.querySelector('.nav-label')?.textContent||button.textContent.trim();
+  clone.textContent=label;
+  clone.addEventListener('click',()=>trigger(button));
+  top.append(clone);
+ });
+
+ const close=document.createElement('button');
+ close.type='button';
+ close.className='mobile-drawer-close';
+ close.setAttribute('aria-label','Close menu');
+ close.textContent='×';
+ close.addEventListener('click',()=>document.body.classList.remove('mobile-menu-open'));
+ source.before(close);
+
+ document.body.append(top,bottom);
+ const backdrop=document.createElement('div');
+ backdrop.className='mobile-menu-backdrop';
+ backdrop.addEventListener('click',()=>document.body.classList.remove('mobile-menu-open'));
+ document.body.append(backdrop);
+}
+
+initMobileAppNavigation();

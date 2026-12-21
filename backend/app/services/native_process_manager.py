@@ -56,7 +56,7 @@ class NativeProcess:
         env = os.environ.copy()
         env.update({"DISCORD_TOKEN": self.token or "", "PYTHONUNBUFFERED": "1"})
         load_bot_env(self.host_dir, env)
-        exe = bot_python(self.host_dir) if self.runtime == "python" else shutil.which("node")
+        exe = bot_python(self.host_dir) if self.runtime == "python" else (shutil.which("node") if self.runtime == "node" else None)
         command = self.command
         if exe:
             if self.runtime == "python":
@@ -69,7 +69,10 @@ class NativeProcess:
             else:
                 command = f"{shlex.quote(exe)} {command}"
         else:
-            command = f"python {command}" if self.runtime == "python" else f"node {command}"
+            if self.runtime == "python":
+                command = f"python {command}"
+            elif self.runtime == "node":
+                command = f"node {command}"
         deps_dir = Path(self.host_dir) / ".deps"
         if deps_dir.is_dir():
             old_path = env.get("PYTHONPATH", "")

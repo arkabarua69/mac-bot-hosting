@@ -14,7 +14,7 @@ COLS = "id,user_id,name,runtime,library,start_command,container_id,status,auto_r
 
 class NewBot(BaseModel):
     name: str = Field(min_length=1, max_length=60)
-    library: Literal["discord.py", "pycord", "nextcord", "discord.js"]
+    library: Literal["python", "node.js", "other", "discord.py", "pycord", "nextcord", "discord.js"]
     start_command: str = Field(min_length=1, max_length=255)
 
 class EditBot(BaseModel):
@@ -65,7 +65,7 @@ async def create(b: NewBot, u=Depends(current_user)):
     lim = await limits(u["id"])
     n = (await q("SELECT COUNT(*) c FROM bots WHERE user_id=:u", u=u["id"]))[0]["c"]
     if n >= lim["bot_slots"]: raise HTTPException(403, f"Bot slot limit reached ({lim['bot_slots']})")
-    rt = "node" if b.library == "discord.js" else "python"
+    rt = "node" if b.library in ("node.js", "discord.js") else ("other" if b.library == "other" else "python")
     bid = await x("INSERT INTO bots(user_id,name,runtime,library,start_command,token_encrypted) VALUES(:u,:n,:r,:l,:c,:t)",
                   u=u["id"], n=b.name, r=rt, l=b.library, c=b.start_command, t=None)
     os.makedirs(bot_dir(bid), exist_ok=True)

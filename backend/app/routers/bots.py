@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, WebSocket, Qu
 from pydantic import BaseModel, Field
 from ..db import q, x, log
 from ..deps import current_user, user_from_token
-from ..security import encrypt_secret, decrypt_secret, safe_join
+from ..security import decrypt_secret, safe_join
 from ..services import process_manager as dm
 from ..services.bots import billing_active, limits, bot_dir, host_bot_dir, dir_size, destroy_bot, stop_user_bots
 
@@ -16,11 +16,9 @@ class NewBot(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     library: Literal["discord.py", "pycord", "nextcord", "discord.js"]
     start_command: str = Field(min_length=1, max_length=255)
-    token: str | None = Field(None, max_length=200)
 
 class EditBot(BaseModel):
     start_command: str | None = Field(None, max_length=255)
-    token: str | None = Field(None, max_length=200)
     auto_restart: bool | None = None
     max_restarts: int | None = Field(None, ge=0, le=50)
 
@@ -69,7 +67,7 @@ async def create(b: NewBot, u=Depends(current_user)):
     if n >= lim["bot_slots"]: raise HTTPException(403, f"Bot slot limit reached ({lim['bot_slots']})")
     rt = "node" if b.library == "discord.js" else "python"
     bid = await x("INSERT INTO bots(user_id,name,runtime,library,start_command,token_encrypted) VALUES(:u,:n,:r,:l,:c,:t)",
-                  u=u["id"], n=b.name, r=rt, l=b.library, c=b.start_command, t=encrypt_secret(b.token) if b.token else None)
+                  u=u["id"], n=b.name, r=rt, l=b.library, c=b.start_command, t=None)
     os.makedirs(bot_dir(bid), exist_ok=True)
     await log("bot_create", u["id"], f"bot {bid}")
     return {"id": bid}
@@ -82,7 +80,6 @@ async def detail(bid: int, u=Depends(current_user)):
 async def edit(bid: int, b: EditBot, u=Depends(current_user)):
     await own(bid, u)
     if b.start_command: await x("UPDATE bots SET start_command=:v WHERE id=:i", v=b.start_command, i=bid)
-    if b.token: await x("UPDATE bots SET token_encrypted=:v WHERE id=:i", v=encrypt_secret(b.token), i=bid)
     if b.auto_restart is not None: await x("UPDATE bots SET auto_restart=:v WHERE id=:i", v=int(b.auto_restart), i=bid)
     if b.max_restarts is not None: await x("UPDATE bots SET max_restarts=:v WHERE id=:i", v=b.max_restarts, i=bid)
     return {"ok": True}

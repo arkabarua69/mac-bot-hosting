@@ -5,6 +5,25 @@ import psutil
 _processes = {}
 _lock = threading.Lock()
 
+def load_bot_env(host_dir, env):
+    env_path = Path(host_dir) / ".env"
+    if not env_path.is_file():
+        return
+    try:
+        for raw_line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip()
+            if value and value[0:1] in ("'", '"') and value[-1:] == value[0]:
+                value = value[1:-1]
+            if key:
+                env[key] = value
+    except OSError:
+        return
+
 def find_managed_python():
     candidates = [
         os.getenv("GUNJON_PYTHON_BIN"),
@@ -36,6 +55,7 @@ class NativeProcess:
         if self.popen and self.popen.poll() is None: return
         env = os.environ.copy()
         env.update({"DISCORD_TOKEN": self.token or "", "PYTHONUNBUFFERED": "1"})
+        load_bot_env(self.host_dir, env)
         exe = bot_python(self.host_dir) if self.runtime == "python" else shutil.which("node")
         command = self.command
         if exe:

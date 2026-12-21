@@ -603,7 +603,9 @@ body.admin-sidebar-collapsed .admin-sidebar .sidebar-footer .admin-panel-link,bo
 .tree-toggle>span:last-child,.tree-file-button>.tree-name{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 .tree-folder{height:auto!important;min-height:22px!important;overflow:visible!important}
 .tree-children{height:auto!important;min-height:22px!important}
-.tree-row,.tree-file{height:22px!important}
+.tree-row,.tree-file{height:22px!important;min-height:22px!important;line-height:22px!important}
+.tree-toggle,.tree-file-button{height:22px!important;max-height:22px!important;overflow:hidden!important}
+.tree-toggle>.tree-name{max-width:calc(100% - 38px)!important}
 @media(min-width:901px){.bot-ref-grid{grid-template-columns:300px minmax(0,1.15fr) minmax(0,1fr)!important}}
 @media(max-width:1100px){.bot-ref-grid{grid-template-columns:250px minmax(0,1fr)!important}}
 @media(max-width:860px){.bot-ref-grid{grid-template-columns:1fr!important}}

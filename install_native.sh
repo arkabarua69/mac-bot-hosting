@@ -13,8 +13,9 @@ APP_DIR=/opt/mac-bot-hosting
 for source_file in /etc/apt/sources.list.d/*deadsnakes*; do
   [[ -e "$source_file" ]] && rm -f "$source_file"
 done
-grep -rl "ppa.launchpadcontent.net/deadsnakes" /etc/apt/sources.list.d 2>/dev/null |
-  while read -r source_file; do rm -f "$source_file"; done
+while read -r source_file; do
+  [[ -n "$source_file" ]] && rm -f "$source_file"
+done < <(grep -rl "ppa.launchpadcontent.net/deadsnakes" /etc/apt/sources.list.d 2>/dev/null || true)
 apt-get update
 apt-get install -y software-properties-common ca-certificates git nodejs npm rsync curl haproxy
 

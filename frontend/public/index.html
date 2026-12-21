@@ -13,7 +13,7 @@
 <div id="support-widget" class="support-widget"><button id="support-toggle" class="support-toggle" aria-label="Open support chat"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.8"><ellipse cx="32" cy="32" rx="25" ry="9.5"/><ellipse cx="32" cy="32" rx="25" ry="9.5" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="25" ry="9.5" transform="rotate(120 32 32)"/></g><circle cx="32" cy="32" r="4.5" fill="currentColor"/></svg></button><section id="support-panel" class="support-panel" hidden><header><div><b>Mac Bot Support</b><small><i></i> Online</small></div><button id="support-close" aria-label="Close">×</button></header><div id="chat-messages" class="chat-messages"><div class="chat-message bot">Hi! I'm the Mac Bot assistant. How can I help?</div></div><form id="chat-form" class="chat-form"><input id="chat-input" placeholder="Type a message..." autocomplete="off"><button class="p" aria-label="Send">➤</button></form></section></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="/assets/app.js?v=in-page-notices-20261219"></script><script>
-fetch('/api/public/site').then(response=>{if(!response.ok)throw new Error('Site branding request failed: '+response.status);return response.json()}).then(site=>{if(!site.logo_url)return;let favicon=document.querySelector('link[rel~="icon"]');if(!favicon){favicon=document.createElement('link');favicon.rel='icon';document.head.append(favicon)}favicon.href=site.logo_url}).catch(error=>console.error('Could not load site favicon:',error));
+fetch('/api/public/site').then(response=>{if(!response.ok)throw new Error('Site branding request failed: '+response.status);return response.json()}).then(site=>applySiteLogo(site.logo_url)).catch(error=>console.error('Could not load site favicon:',error));
 let mode='login';document.getElementById('y').textContent=new Date().getFullYear();
 function openAuth(m){mode=m;const dl=document.getElementById('dl');document.getElementById('dt').textContent=m=='reg'?'Create your account':'Welcome back';document.getElementById('au').style.display=m=='reg'?'':'none';document.getElementById('er').textContent='';dl.showModal()}
 document.getElementById('bl').onclick=()=>openAuth('login');document.getElementById('br').onclick=()=>openAuth('reg');
@@ -33,11 +33,11 @@ chatForm.onsubmit=async e=>{e.preventDefault();const text=chatInput.value.trim()
 const fallbackContent={
  settings:{registration_enabled:true},
  hero:{title:'Discord Bot Hosting, Built Right',subtitle:'Isolated, fast and secure hosting for Python and Node.js Discord bots. Upload, click start, done.'},
- features:[{title:'Isolated Containers',text:'Every bot runs in its own locked-down Docker container.'},{title:'Live Console',text:'Real-time logs and status in your browser.'},{title:'File Manager',text:'Upload ZIPs and edit code online.'},{title:'Auto Restart',text:'Crash recovery with sane restart limits.'},{title:'Python & Node.js',text:'discord.py, Pycord, nextcord and discord.js.'},{title:'Resource Monitoring',text:'CPU, RAM and storage at a glance.'}],
+ features:[{title:'Isolated Processes',text:'Each bot runs in its own managed host process.'},{title:'Live Console',text:'Real-time logs and status in your browser.'},{title:'File Manager',text:'Upload ZIPs and edit code online.'},{title:'Auto Restart',text:'Crash recovery with sane restart limits.'},{title:'Python & Node.js',text:'discord.py, Pycord, nextcord and discord.js.'},{title:'Resource Monitoring',text:'CPU, RAM and storage at a glance.'}],
  steps:['Create an account','Create a bot project and upload your ZIP','Install dependencies and press Start'],
  why:[{title:'Self-hosted & private',text:'Your code and tokens stay on our own servers.'},{title:'Fair limits',text:'Clear CPU, RAM and storage per plan.'}],
  reviews:[],
- faqs:[{q:'Which bot libraries are supported?',a:'discord.py, Pycord, nextcord and discord.js.'},{q:'Is my bot token safe?',a:'Tokens are encrypted at rest and only passed to your container as an environment variable.'}],
+ faqs:[{q:'Which bot libraries are supported?',a:'discord.py, Pycord, nextcord and discord.js.'},{q:'Is my bot token safe?',a:'Tokens are encrypted at rest and passed to bot processes as environment variables.'}],
  contact:{email:'support@example.com'}
 };
 (async()=>{

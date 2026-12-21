@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from ..db import q, x, log
 from ..deps import current_user, user_from_token
 from ..security import encrypt_secret, decrypt_secret, safe_join
-from ..services import docker_manager as dm
+from ..services import process_manager as dm
 from ..services.bots import billing_active, limits, bot_dir, host_bot_dir, dir_size, destroy_bot, stop_user_bots
 
 router = APIRouter(prefix="/api/bots")

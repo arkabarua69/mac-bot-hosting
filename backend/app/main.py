@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from .config import settings
 from .db import ensure_billing_schema, ensure_contact_message_schema, q, x
 from .routers import auth, bots, public, admin
-from .services import docker_manager as dm
+from .services import process_manager as dm
 from .services.bots import stop_user_bots
 
 logger = logging.getLogger(__name__)
@@ -16,12 +16,12 @@ logger = logging.getLogger(__name__)
 DEFAULTS = {
  "settings": {"registration_enabled": True, "site_name": "Mac Bot Hosting"},
  "hero": {"title": "Discord Bot Hosting, Built Right", "subtitle": "Isolated, fast and secure hosting for Python and Node.js Discord bots. Upload, click start, done."},
- "features": [{"title": "Isolated Containers", "text": "Every bot runs in its own locked-down Docker container."}, {"title": "Live Console", "text": "Real-time logs and status in your browser."},
+ "features": [{"title": "Isolated Processes", "text": "Each bot runs in its own managed host process."}, {"title": "Live Console", "text": "Real-time logs and status in your browser."},
               {"title": "File Manager", "text": "Upload ZIPs and edit code online."}, {"title": "Auto Restart", "text": "Crash recovery with sane restart limits."},
               {"title": "Python & Node.js", "text": "discord.py, Pycord, nextcord and discord.js."}, {"title": "Resource Monitoring", "text": "CPU, RAM and storage at a glance."}],
  "steps": ["Create an account", "Create a bot project and upload your ZIP", "Install dependencies and press Start"],
  "why": [{"title": "Self-hosted & private", "text": "Your code and tokens stay on our own servers."}, {"title": "Fair limits", "text": "Clear CPU, RAM and storage per plan."}],
- "reviews": [], "faqs": [{"q": "Which bot libraries are supported?", "a": "discord.py, Pycord, nextcord and discord.js."}, {"q": "Is my bot token safe?", "a": "Tokens are encrypted at rest and only passed to your container as an environment variable."}],
+ "reviews": [], "faqs": [{"q": "Which bot libraries are supported?", "a": "discord.py, Pycord, nextcord and discord.js."}, {"q": "Is my bot token safe?", "a": "Tokens are encrypted at rest and passed to bot processes as environment variables."}],
  "contact": {"email": "support@example.com"},
 }
 
@@ -36,7 +36,7 @@ async def seed():
     if not await q("SELECT id FROM users WHERE role='admin' LIMIT 1"):
         await auth.make_user(settings.ADMIN_EMAIL, "admin", settings.ADMIN_PASSWORD, "admin")
     try: await asyncio.to_thread(dm.ensure_bot_network)
-    except Exception as e: print("WARN docker:", e)
+    except Exception as e: print("WARN process runtime:", e)
 
 async def enforce_expired_billing_once():
     rows = await q(

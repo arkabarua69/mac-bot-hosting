@@ -1,0 +1,14 @@
+[Unit]
+Description=Mac Bot Hosting (native)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mac-bot-hosting
+EnvironmentFile=-/opt/mac-bot-hosting/.env
+ExecStart=/opt/mac-bot-hosting/.venv/bin/python /opt/mac-bot-hosting/run_native.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

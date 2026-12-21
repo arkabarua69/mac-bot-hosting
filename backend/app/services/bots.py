@@ -1,9 +1,8 @@
 import os, shutil, asyncio, subprocess
 from datetime import datetime, timezone
-from docker.errors import DockerException
 from ..config import settings
 from ..db import q, x
-from . import docker_manager as dm
+from . import process_manager as dm
 
 LIM = ("bot_slots", "cpu_limit", "ram_mb", "storage_mb", "pids_limit")
 DEFAULT = dict(bot_slots=1, cpu_limit=0.25, ram_mb=256, storage_mb=512, pids_limit=128)
@@ -54,7 +53,7 @@ async def stop_user_bots(uid):
     for b in await q("SELECT id FROM bots WHERE user_id=:u AND (status IS NULL OR status!='stopped')", u=uid):
         try:
             await asyncio.to_thread(dm.stop_bot_container, b["id"], timeout=5)
-        except (DockerException, OSError, subprocess.SubprocessError, TimeoutError) as error:
+        except (OSError, subprocess.SubprocessError, TimeoutError) as error:
             failures.append(f"bot {b['id']}: {error}")
             continue
         await x("UPDATE bots SET status='stopped' WHERE id=:i", i=b["id"])

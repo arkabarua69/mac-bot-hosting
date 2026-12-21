@@ -8,7 +8,6 @@ pydantic-settings==2.7.0
 passlib[argon2]==1.7.4
 PyJWT==2.10.1
 cryptography==44.0.0
-docker==7.1.0
 aiosqlite==0.20.0
 psutil==6.1.1
 python-multipart==0.0.20

@@ -45,7 +45,7 @@ con.commit()
 con.close()
 
 os.environ.setdefault("PROCESS_BACKEND", "native")
-os.environ.setdefault("DATABASE_URL", f"sqlite+aiosqlite:///{DB.as_posix()}")
+os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{DB.as_posix()}"
 os.environ["JWT_SECRET"] = native_secret("JWT_SECRET", lambda: secrets.token_urlsafe(48))
 os.environ["FERNET_KEY"] = native_secret("FERNET_KEY", fernet_key)
 os.environ.setdefault("ADMIN_EMAIL", "admin@macgunjon.com")

@@ -75,6 +75,7 @@ set_env_value GUNJON_PORT 8809
 set_env_value GUNJON_DATA_DIR "$APP_DIR/data"
 set_env_value GUNJON_HOST_DATA_DIR "$APP_DIR/data"
 set_env_value FRONTEND_DIR "$APP_DIR/frontend"
+sed -i '/^DATABASE_URL=/d' "$APP_DIR/.env"
 chmod 600 "$APP_DIR/.env"
 
 rm -rf "$APP_DIR/.venv"

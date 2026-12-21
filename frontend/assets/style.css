@@ -552,6 +552,10 @@ body.admin-sidebar-collapsed .admin-sidebar .sidebar-footer .admin-panel-link,bo
 .bot-editor .editor-actions button.p{background:#0e639c!important;border-color:#0e639c!important;color:#fff!important}
 .bot-editor .choose-zip{color:#cccccc!important}
 .bot-editor .choose-zip{background:#fff!important;border-color:#e4e6ee!important;color:#111827!important}
+.bot-ref-grid,.bot-ref-col,.bot-editor,.bot-console{border-color:#2b2b2b!important}
+.bot-editor{border-left:1px solid #2b2b2b!important}
+.bot-editor .editor-actions{border-top:1px solid #2b2b2b!important}
+.bot-ref-meters{border-top:1px solid #2b2b2b!important}
 .bot-console{background:#1e1e1e!important}
 .bot-console>.bot-ref-ch{height:35px!important;min-height:35px!important;padding:0 9px!important;background:#181818!important;border-bottom:1px solid #2b2b2b!important;color:#cccccc!important}
 .bot-console>.bot-ref-ch .console-title{color:#cccccc!important;font-size:13px!important;font-weight:500!important}

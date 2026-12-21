@@ -599,6 +599,14 @@ body.admin-sidebar-collapsed .admin-sidebar .sidebar-footer .admin-panel-link,bo
 .explorer-header-actions{gap:1px!important}
 .explorer-action{width:22px!important;height:22px!important;color:#bbbbbb!important;font-size:14px!important}
 .explorer-action:hover{background:#373737!important;color:#ffffff!important}
+.bot-ref-grid{grid-template-columns:300px minmax(0,1.15fr) minmax(0,1fr)!important}
+.tree-toggle>span:last-child,.tree-file-button>.tree-name{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.tree-folder{height:auto!important;min-height:22px!important;overflow:visible!important}
+.tree-children{height:auto!important;min-height:22px!important}
+.tree-row,.tree-file{height:22px!important}
+@media(min-width:901px){.bot-ref-grid{grid-template-columns:300px minmax(0,1.15fr) minmax(0,1fr)!important}}
+@media(max-width:1100px){.bot-ref-grid{grid-template-columns:250px minmax(0,1fr)!important}}
+@media(max-width:860px){.bot-ref-grid{grid-template-columns:1fr!important}}
 .explorer-workspace{height:28px!important;padding:0 8px!important;background:#181818!important;border:0!important}
 .explorer-workspace-name{color:#cccccc!important;font-size:11px!important;font-weight:600!important;letter-spacing:0}
 .explorer-current-path{display:none!important}

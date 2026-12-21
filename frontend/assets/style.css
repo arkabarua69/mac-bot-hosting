@@ -608,6 +608,21 @@ body.admin-sidebar-collapsed .admin-sidebar .sidebar-footer .admin-panel-link,bo
 .tree-toggle>.tree-name{max-width:calc(100% - 38px)!important}
 @media(min-width:901px){.bot-ref-grid{grid-template-columns:300px minmax(0,1.15fr) minmax(0,1fr)!important}}
 @media(max-width:1100px){.bot-ref-grid{grid-template-columns:250px minmax(0,1fr)!important}}
+.explorer-list{list-style:none!important;margin:0!important;padding:0!important}
+.explorer-node{list-style:none!important;margin:0!important;padding:0!important}
+.explorer-row{display:flex!important;align-items:center!important;gap:6px!important;width:100%!important;height:24px!important;min-height:24px!important;padding-right:8px!important;border:0!important;border-radius:0!important;background:none!important;color:#cccccc!important;text-align:left!important;font:12px/24px "Segoe UI",system-ui,sans-serif!important;white-space:nowrap!important}
+.explorer-row:hover{background:#2a2d2e!important;border:0!important;color:#ffffff!important}
+.explorer-row.active{background:#37373d!important;color:#ffffff!important}
+.explorer-row:focus-visible{outline:1px solid #3794ff!important;outline-offset:-1px!important}
+.explorer-arrow{width:12px!important;flex:0 0 12px!important;text-align:center!important;color:#888!important;font-size:10px!important}
+.explorer-icon{width:18px!important;flex:0 0 18px!important;text-align:center!important;font-size:10px!important;font-weight:700!important;color:#9da5b4!important}
+.explorer-icon.py{color:#4b9fd5!important;background:none!important}
+.explorer-icon.json{color:#e5c07b!important;background:none!important}
+.explorer-icon.md{color:#61afef!important;background:none!important}
+.explorer-icon.explorer-dir{color:#dcb67a!important}
+.explorer-name{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.explorer-loading,.explorer-error{height:auto!important;padding:8px!important;color:#858585!important;background:#181818!important;font-size:12px!important}
+.explorer-error{color:#f14c4c!important}
 @media(max-width:860px){.bot-ref-grid{grid-template-columns:1fr!important}}
 .explorer-workspace{height:28px!important;padding:0 8px!important;background:#181818!important;border:0!important}
 .explorer-workspace-name{color:#cccccc!important;font-size:11px!important;font-weight:600!important;letter-spacing:0}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel · Mac Bot Hosting</title><link rel="stylesheet" href="/assets/style.css?v=venv-tree-fix-20261221"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css"></head><body class="app-shell">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel · Mac Bot Hosting</title><link rel="stylesheet" href="/assets/style.css?v=backend-explorer-tree-20261221"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css"></head><body class="app-shell">
 <aside class="sidebar"><div class="sidebar-header"><a class="sidebar-profile" href="/" aria-label="Go to homepage"><div class="logo-mark site-logo-mark" data-site-logo data-site-logo-fallback="M">M</div><div class="sidebar-profile-copy"><b id="sidebar-profile-name">Mac Bot Hosting</b><span>Hosting workspace</span></div></a></div><div class="sidebar-deploy"><span class="nav-icon">&lt;/&gt;</span><div class="sidebar-deploy-copy"><small>BOT DEPLOYED BY</small><b id="sidebar-owner">—</b></div></div><div class="sidebar-top-toggle"><button id="sidebar-toggle" class="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16m9-8-3-3m3 3-3 3"></path></svg><span class="toggle-label">Collapse sidebar</span></button></div><div class="sidebar-nav"><button data-tab="ov" onclick="tab('ov')"><span class="nav-icon">▦</span><span class="nav-label">Overview</span></button><button data-tab="bots" onclick="tab('bots')"><span class="nav-icon">◇</span><span class="nav-label">My bots</span></button><button data-tab="nw" onclick="tab('nw')"><span class="nav-icon">＋</span><span class="nav-label">Create bot</span></button><button data-tab="billing" onclick="tab('billing')"><span class="nav-icon">▤</span><span class="nav-label">Billing</span></button><button data-tab="acc" onclick="tab('acc')"><span class="nav-icon">◉</span><span class="nav-label">Account</span></button><button id="adm" onclick="location='/admin/'" hidden><span class="nav-icon">⌘</span><span class="nav-label">Admin</span></button></div><div class="sidebar-footer"><button onclick="logout()" style="width:100%"><span class="nav-icon">↪</span><span class="nav-label">Log out</span></button></div></aside>
 <main class="app-main"><header class="app-topbar"><div><b id="me"></b></div><div class="muted"><span class="status-dot live"></span>Live workspace</div></header><div class="app-content">
 <div id="ov" class="pane"></div>
@@ -53,12 +53,70 @@ function closeBotModal(){document.getElementById('bot-setting-modal').close()}
 async function saveBotModal(){const value=document.getElementById('bot-modal-value').value.trim();if(!value){document.getElementById('bot-modal-help').textContent='A value is required.';return}try{await api('/bots/'+cur,{method:'PATCH',body:{start_command:value}});window.currentBotCommand=value;closeBotModal()}catch(e){notify(e.message,'error')}}
 async function del(){if(await confirmInPage('Delete this bot and all its files?')){try{await api('/bots/'+cur,{method:'DELETE'});tab('bots')}catch(e){notify(e.message,'error')}}}
 async function stats(){if(!cur||mg.hidden)return;try{const s=await api(`/bots/${cur}/stats`);sx.innerHTML=`<div class="card"><div class="metric-label">CPU</div><b>${s.cpu_pct}%</b><div class="bar"><i style="width:${Math.min(100,s.cpu_pct)}%"></i></div></div><div class="card"><div class="metric-label">Memory</div><b>${s.ram_mb}/${s.ram_limit_mb} MB</b><div class="bar"><i style="width:${Math.min(100,s.ram_mb/s.ram_limit_mb*100)}%"></i></div></div><div class="card"><div class="metric-label">Storage</div><b>${s.storage_mb}/${s.storage_limit_mb} MB</b><div class="bar"><i style="width:${Math.min(100,s.storage_mb/s.storage_limit_mb*100)}%"></i></div></div>`;const b=await api('/bots/'+cur);mt.textContent=(mt.textContent.split(' · ')[0])+' · '+b.status;updateBotRefStatus(b.status)}catch(e){}}setInterval(stats,5000);
-let fileTreeExpanded=new Set(),fileTreeCache=new Map(),explorerExpandedInitialized=false;
-async function openNewFile(){const name=await promptInPage('File name (for example main.py):',{title:'Create new file',submitLabel:'Create',placeholder:'main.py',label:'File name'});if(!name||!name.trim())return;try{await api(`/bots/${cur}/file`,{method:'PUT',body:{path:name.trim(),content:''}});await files(dir)}catch(e){notify(e.message,'error')}}
-async function loadTreeFolder(path){if(fileTreeCache.has(path))return fileTreeCache.get(path);const l=await api(`/bots/${cur}/files?path=${encodeURIComponent(path)}`);fileTreeCache.set(path,l);return l}
-async function renderFileTree(path='',depth=0){const entries=await loadTreeFolder(path);return(await Promise.all(entries.map(async f=>{const full=(path?path+'/':'')+f.name,indent=depth*13,name=esc(f.name);if(f.is_dir){const open=fileTreeExpanded.has(full),children=open?await renderFileTree(full,depth+1):'';return `<div class="tree-folder depth-${depth}"><div class="tree-row" style="padding-left:${indent+6}px"><button type="button" class="tree-toggle" data-folder="${esc(full)}"><span class="tree-chevron">${open?'⌄':'›'}</span><span class="tree-folder-icon"></span><span class="tree-name">${name}</span></button></div>${open?`<div class="tree-children">${children}</div>`:''}</div>`}const ext=(f.name.split('.').pop()||'').toLowerCase(),icon=['py','js','ts','json','html','css','md','txt','yml','yaml'].includes(ext)?ext:'file';return `<div class="tree-row tree-file depth-${depth}" style="padding-left:${indent+22}px"><button type="button" class="tree-file-button" data-p="${esc(full)}" title="${name}"><span class="tree-file-icon ${icon}">${icon==='py'?'Py':icon==='js'||icon==='ts'?'JS':icon==='json'?'{}':icon==='md'?'M':icon==='html'?'<>':icon==='css'?'#':icon==='txt'?'T':icon==='yml'||icon==='yaml'?'Y':'·'}</span><span class="tree-name">${name}</span></button><button type="button" class="tree-delete" data-x="${esc(full)}" title="Delete">×</button></div>`}))).join('')}
-async function files(p=''){try{dir=p||'';cp.textContent=dir?'/'+dir:'/';fileTreeCache.clear();fl.innerHTML='<div class="tree-loading">Loading files...</div>';const rootEntries=await loadTreeFolder('');if(!explorerExpandedInitialized){for(const entry of rootEntries){if(entry.is_dir)fileTreeExpanded.add(entry.name)}explorerExpandedInitialized=true}const tree=await renderFileTree('');fl.innerHTML=tree||'<div class="tree-empty">This folder is empty</div>'}catch(e){notify(e.message,'error')}}
-fl.onclick=async e=>{const a=e.target.closest('button');if(!a)return;e.preventDefault();try{if(a.dataset.folder){const path=a.dataset.folder;fileTreeExpanded.has(path)?fileTreeExpanded.delete(path):fileTreeExpanded.add(path);await files(dir)}else if(a.dataset.x){if(await confirmInPage('Delete '+a.dataset.x+'?')){await api(`/bots/${cur}/file?path=${encodeURIComponent(a.dataset.x)}`,{method:'DELETE'});await files(dir)}}else if(a.dataset.p){fp.value=a.dataset.p;document.getElementById('active-file').textContent=a.dataset.p;fc.value=(await api(`/bots/${cur}/file?path=${encodeURIComponent(a.dataset.p)}`)).content}}catch(error){notify(error.message,'error')}};
+const explorerOpen=new Set(),HIDDEN_EXPLORER=new Set([".venv","__pycache__",".git","node_modules"]);
+let explorerActive="";
+
+async function loadExplorerFiles(){return api(`/bots/${cur}/files/paths`)}
+
+function buildExplorerTree(paths){
+  const root=new Map();
+  for(const raw of paths){
+    const isDir=raw.endsWith("/");
+    const parts=raw.replace(/\\/g,"/").replace(/\/$/,"").split("/").filter(Boolean);
+    if(parts.some(part=>HIDDEN_EXPLORER.has(part)||part.endsWith(".pyc")))continue;
+    let node=root;
+    parts.forEach((part,index)=>{
+      const shouldHaveChildren=index<parts.length-1||isDir;
+      if(!node.has(part))node.set(part,shouldHaveChildren?new Map():null);
+      else if(shouldHaveChildren&&node.get(part)===null)node.set(part,new Map());
+      node=node.get(part)||node;
+    });
+  }
+  return root;
+}
+
+function explorerSpan(className,text){const el=document.createElement("span");el.className=className;el.textContent=text;return el}
+
+function renderExplorerNode(node,depth,prefix){
+  const ul=document.createElement("ul");ul.className="explorer-list";
+  const entries=[...node].sort(([a,av],[b,bv])=>(!!bv-!!av)||a.localeCompare(b));
+  for(const [name,children] of entries){
+    const path=(prefix?prefix+"/":"")+name;
+    const li=document.createElement("li");li.className="explorer-node";
+    const row=document.createElement("button");row.type="button";row.className="explorer-row"+(path===explorerActive?" active":"");row.style.paddingLeft=(8+depth*14)+"px";row.title=path;
+    const isOpen=explorerOpen.has(path);
+    if(children)row.setAttribute("aria-expanded",String(isOpen));
+    row.append(explorerSpan("explorer-arrow",children?(isOpen?"▾":"▸"):""));
+    if(children)row.append(explorerSpan("explorer-icon explorer-dir","■"));
+    else{const ext=name.includes(".")?name.split(".").pop().toLowerCase():"";row.append(explorerSpan("explorer-icon "+ext,ext==="py"?"PY":ext==="json"?"{}":ext==="md"?"M↓":"≡"))}
+    row.append(explorerSpan("explorer-name",name));
+    row.onclick=()=>{if(children){isOpen?explorerOpen.delete(path):explorerOpen.add(path);renderExplorer()}else openExplorerFile(path)};
+    li.append(row);
+    if(children&&isOpen)li.append(renderExplorerNode(children,depth+1,path));
+    ul.append(li);
+  }
+  return ul;
+}
+
+function showExplorerError(message){const existing=fl.querySelector(".explorer-error");if(existing)existing.remove();const error=document.createElement("div");error.className="explorer-error";error.textContent=String(message);fl.append(error)}
+
+async function openExplorerFile(path){
+  explorerActive=path;
+  try{fp.value=path;document.getElementById("active-file").textContent=path;const result=await api(`/bots/${cur}/file?path=${encodeURIComponent(path)}`);fc.value=result.content;renderExplorer()}catch(error){showExplorerError(error.message)}
+}
+
+async function renderExplorer(){
+  try{const top=fl.scrollTop;fl.replaceChildren(explorerSpan("explorer-loading","Loading files..."));const paths=await loadExplorerFiles();fl.replaceChildren(renderExplorerNode(buildExplorerTree(paths),0,""));fl.scrollTop=top}catch(error){showExplorerError(error.message)}
+}
+
+async function openNewFile(){
+  const name=await promptInPage("File path (example: bot/cogs/new.py)",{title:"Create new file",submitLabel:"Create",placeholder:"bot/cogs/new.py",label:"File path"});
+  if(!name||!name.trim())return;
+  try{await api(`/bots/${cur}/files/create`,{method:"POST",body:{path:name.trim()}});explorerActive=name.trim().replace(/\\/g,"/");await renderExplorer();await openExplorerFile(explorerActive)}catch(error){showExplorerError(error.message)}
+}
+
+async function files(p=''){if(p)dir=p;await renderExplorer()}
+fl.onclick=null;
 async function save(){try{await api(`/bots/${cur}/file`,{method:'PUT',body:{path:fp.value,content:fc.value}});files(dir)}catch(e){notify(e.message,'error')}}
 function applyEditorFont(size){const next=Math.max(10,Math.min(24,size));document.getElementById('fc').style.fontSize=next+'px';document.getElementById('editor-font-value').textContent=next+'px';localStorage.setItem(EDITOR_FONT_KEY,String(next))}
 function changeEditorFont(delta){const current=Number(localStorage.getItem(EDITOR_FONT_KEY)||13);applyEditorFont(current+delta)}

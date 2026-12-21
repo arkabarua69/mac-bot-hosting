@@ -26,6 +26,9 @@ class FileBody(BaseModel):
     path: str
     content: str = Field(max_length=2_000_000)
 
+class CreateFileBody(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+
 async def own(bid, u):
     r = await q("SELECT * FROM bots WHERE id=:i", i=bid)
     if not r or (r[0]["user_id"] != u["id"] and u["role"] != "admin"): raise HTTPException(404, "Bot not found")
@@ -166,6 +169,55 @@ async def files(bid: int, path: str = "", u=Depends(current_user)):
     if not os.path.isdir(p): return []
     out = [{"name": n, "is_dir": os.path.isdir(os.path.join(p, n)), "size": os.path.getsize(os.path.join(p, n))} for n in os.listdir(p)]
     return sorted(out, key=lambda e: (not e["is_dir"], e["name"].lower()))
+
+@router.get("/{bid}/files/paths")
+async def file_paths(bid: int, u=Depends(current_user)):
+    await own(bid, u)
+    root = bot_dir(bid)
+    hidden = {".venv", "__pycache__", ".git", "node_modules"}
+    paths = []
+    for current, dirs, files_in in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in hidden)
+        rel_dir = os.path.relpath(current, root)
+        if rel_dir != ".":
+            parts = rel_dir.replace("\\", "/").split("/")
+            if not any(part in hidden for part in parts):
+                paths.append(rel_dir.replace("\\", "/") + "/")
+        for name in sorted(files_in):
+            if name.endswith(".pyc"):
+                continue
+            rel = os.path.relpath(os.path.join(current, name), root).replace("\\", "/")
+            if not any(part in hidden for part in rel.split("/")):
+                paths.append(rel)
+    return sorted(set(paths), key=lambda value: value.lower())
+
+@router.post("/{bid}/files/create")
+async def create_file(bid: int, body: CreateFileBody, u=Depends(current_user)):
+    await own(bid, u)
+    lim = await limits(u["id"])
+    raw = body.path.strip().replace("\\", "/")
+    if not raw or raw.startswith("/") or ":" in raw.split("/", 1)[0]:
+        raise HTTPException(400, "Absolute paths are not allowed")
+    parts = raw.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise HTTPException(400, 'Invalid path; ".." and empty path segments are not allowed')
+    if any(part in {".venv", "__pycache__", ".git", "node_modules"} for part in parts):
+        raise HTTPException(400, "Generated folders cannot be modified")
+    try:
+        target = safe_join(bot_dir(bid), raw)
+    except ValueError:
+        raise HTTPException(400, "Path escapes the bot workspace")
+    if os.path.lexists(target):
+        raise HTTPException(409, "A file or folder already exists at this path")
+    if dir_size(bot_dir(bid)) + 1 > lim["storage_mb"] * 1024 * 1024:
+        raise HTTPException(413, "Storage quota exceeded")
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    try:
+        with open(target, "x", encoding="utf-8") as created:
+            created.write("")
+    except FileExistsError:
+        raise HTTPException(409, "A file or folder already exists at this path")
+    return {"ok": True, "path": raw}
 
 @router.get("/{bid}/file")
 async def read_file(bid: int, path: str, u=Depends(current_user)):

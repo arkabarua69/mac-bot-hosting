@@ -118,6 +118,10 @@ systemctl enable mac-bot-hosting haproxy
 systemctl restart mac-bot-hosting
 systemctl restart haproxy
 
+if command -v ufw >/dev/null 2>&1; then
+  ufw allow 8808/tcp comment 'Mac Bot Hosting load balancer'
+fi
+
 sleep 3
 
 for _ in $(seq 1 30); do

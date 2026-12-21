@@ -11,7 +11,26 @@ PROJECT_DIR=$(pwd -P)
 APP_DIR=/opt/mac-bot-hosting
 
 apt-get update
-apt-get install -y python3 python3-venv python3-pip git nodejs npm rsync curl haproxy
+apt-get install -y software-properties-common ca-certificates git nodejs npm rsync curl haproxy
+
+PYTHON_BIN=""
+for candidate in python3.12 python3.11 python3.10; do
+  if command -v "$candidate" >/dev/null 2>&1; then
+    PYTHON_BIN=$(command -v "$candidate")
+    break
+  fi
+done
+
+if [[ -z "$PYTHON_BIN" ]]; then
+  if ! apt-get install -y python3.12 python3.12-venv python3-pip; then
+    add-apt-repository -y ppa:deadsnakes/ppa
+    apt-get update
+    apt-get install -y python3.12 python3.12-venv python3-pip
+  fi
+  PYTHON_BIN=$(command -v python3.12)
+fi
+
+"$PYTHON_BIN" -m pip --version >/dev/null 2>&1 || apt-get install -y python3-pip
 
 for required in backend frontend db run_native.py deploy/mac-bot-hosting-native.service; do
   [[ -e "$PROJECT_DIR/$required" ]] || { echo "Missing required project path: $required" >&2; exit 1; }
@@ -62,7 +81,8 @@ set_env_value GUNJON_HOST_DATA_DIR "$APP_DIR/data"
 set_env_value FRONTEND_DIR "$APP_DIR/frontend"
 chmod 600 "$APP_DIR/.env"
 
-python3 -m venv "$APP_DIR/.venv"
+rm -rf "$APP_DIR/.venv"
+"$PYTHON_BIN" -m venv "$APP_DIR/.venv"
 "$APP_DIR/.venv/bin/pip" install --upgrade pip
 "$APP_DIR/.venv/bin/pip" install -r "$APP_DIR/backend/requirements.txt"
 cp "$PROJECT_DIR/deploy/mac-bot-hosting-native.service" /etc/systemd/system/mac-bot-hosting.service

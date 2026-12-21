@@ -1,9 +1,28 @@
-import os, subprocess, threading, time
+import os, re, shlex, shutil, subprocess, sys, threading, time
 from pathlib import Path
 import psutil
 
 _processes = {}
 _lock = threading.Lock()
+
+def find_managed_python():
+    candidates = [
+        os.getenv("GUNJON_PYTHON_BIN"),
+        "/opt/mac-bot-hosting/.venv/bin/python",
+        sys.executable,
+        shutil.which("python3"),
+        shutil.which("python"),
+    ]
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+def bot_python(host_dir):
+    venv_python = Path(host_dir) / ".venv" / "bin" / "python"
+    if venv_python.is_file():
+        return str(venv_python)
+    return find_managed_python()
 
 class NativeProcess:
     def __init__(self, name, runtime, command, host_dir, token):
@@ -17,12 +36,24 @@ class NativeProcess:
         if self.popen and self.popen.poll() is None: return
         env = os.environ.copy()
         env.update({"DISCORD_TOKEN": self.token or "", "PYTHONUNBUFFERED": "1"})
-        exe = "python" if self.runtime == "python" else ("node")
+        exe = bot_python(self.host_dir) if self.runtime == "python" else shutil.which("node")
         command = self.command
-        if command.strip().lower().startswith(("python ", "python3 ", "node ")):
-            command = command
+        if exe:
+            if self.runtime == "python":
+                if re.match(r"^\s*(python3(?:\.\d+)?|python)\b", command, re.IGNORECASE):
+                    command = re.sub(r"^\s*(python3(?:\.\d+)?|python)\b", shlex.quote(exe), command, count=1, flags=re.IGNORECASE)
+                else:
+                    command = f"{shlex.quote(exe)} {command}"
+            elif re.match(r"^\s*node\b", command, re.IGNORECASE):
+                command = re.sub(r"^\s*node\b", shlex.quote(exe), command, count=1, flags=re.IGNORECASE)
+            else:
+                command = f"{shlex.quote(exe)} {command}"
         else:
-            command = f"{exe} {command}"
+            command = f"python {command}" if self.runtime == "python" else f"node {command}"
+        deps_dir = Path(self.host_dir) / ".deps"
+        if deps_dir.is_dir():
+            old_path = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = str(deps_dir) + (os.pathsep + old_path if old_path else "")
         with open(self.log_path, "ab", buffering=0) as log:
             self.popen = subprocess.Popen(command, cwd=self.host_dir, env=env, shell=True,
                                            stdout=log, stderr=subprocess.STDOUT)
@@ -91,6 +122,28 @@ def create_bot_container(bot_id, runtime, cmd, host_dir, token, lim, max_restart
 def run_install(runtime, host_dir, lim):
     requirements = Path(host_dir) / ("requirements.txt" if runtime == "python" else "package.json")
     if not requirements.exists(): return 0, "No dependency manifest found"
-    command = "python -m pip install --target .deps -r requirements.txt" if runtime == "python" else "npm install --no-audit --no-fund"
-    r = subprocess.run(command, cwd=host_dir, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+    if runtime == "python":
+        base_python = find_managed_python()
+        if not base_python:
+            return 1, "Python 3 was not found on this host"
+        venv_python = Path(host_dir) / ".venv" / "bin" / "python"
+        uv = shutil.which("uv")
+        if uv:
+            prepare = subprocess.run([uv, "venv", "--python", base_python, str(Path(host_dir) / ".venv")],
+                                     cwd=host_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+            if prepare.returncode != 0:
+                output = prepare.stdout.decode(errors="replace")
+                return prepare.returncode, output[-4000:]
+            command = [uv, "pip", "install", "--python", str(venv_python), "-r", str(requirements)]
+        else:
+            prepare = subprocess.run([base_python, "-m", "venv", str(Path(host_dir) / ".venv")],
+                                     cwd=host_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+            if prepare.returncode != 0:
+                output = prepare.stdout.decode(errors="replace")
+                return prepare.returncode, output[-4000:]
+            command = [str(venv_python), "-m", "pip", "install", "-r", str(requirements)]
+        r = subprocess.run(command, cwd=host_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+    else:
+        r = subprocess.run("npm install --no-audit --no-fund", cwd=host_dir, shell=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
     return r.returncode, r.stdout.decode(errors="replace")[-4000:]

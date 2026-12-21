@@ -19,71 +19,94 @@ function initMobileAppNavigation(){
  const source=document.querySelector('.sidebar-nav');
  if(!source)return;
 
- const top=document.createElement('nav');
- top.className='mobile-top-nav';
- top.setAttribute('aria-label','Application sections');
-
- const bottom=document.createElement('nav');
- bottom.className='mobile-bottom-nav';
- bottom.setAttribute('aria-label','Primary navigation');
-
  const isAdmin=document.body.classList.contains('admin-shell');
  const overview=source.querySelector(isAdmin?'[data-nav="Overview"]':'[data-tab="ov"]');
  const primary=source.querySelector(isAdmin?'[data-nav="Messages"]':'[data-tab="bots"]');
 
  function trigger(sourceButton){
   if(sourceButton) sourceButton.click();
-  document.body.classList.remove('mobile-menu-open');
+  closeMenu();
  }
 
- function addAction(target,sourceButton,className){
-  if(!sourceButton)return;
+ function actionButton(sourceButton,className){
+  if(!sourceButton)return null;
   const button=document.createElement('button');
   button.type='button';
   button.className=className;
-  const icon=sourceButton.querySelector('.nav-icon')?.textContent||'';
   const label=sourceButton.querySelector('.nav-label')?.textContent||sourceButton.textContent.trim();
-  button.innerHTML=`<span class="nav-icon">${icon}</span><span class="nav-label">${label}</span>`;
+  button.innerHTML=`<span class="mobile-nav-icon">${iconFor(label)}</span><span class="mobile-nav-label">${label}</span>`;
   button.addEventListener('click',()=>trigger(sourceButton));
-  target.append(button);
+  return button;
  }
 
- addAction(bottom,overview,'mobile-bottom-action');
+ function iconFor(label){
+  const icons={
+   Overview:'▦',Branding:'◇',Users:'♙',Bots:'▣',Plans:'▤',Integrations:'⌁',
+   Content:'≡',Logs:'☷',Messages:'✉','My bots':'▣','Create bot':'＋',Billing:'▤',
+   Account:'◉',Admin:'⌘','Menu':'☰'
+  };
+  return icons[label]||'•';
+ }
+
+ const bottom=document.createElement('nav');
+ bottom.className='mobile-bottom-nav';
+ bottom.setAttribute('aria-label','Primary navigation');
+ bottom.append(actionButton(overview,'mobile-bottom-action side'));
+
  const menu=document.createElement('button');
  menu.type='button';
  menu.className='mobile-menu-action';
- menu.innerHTML='<span class="nav-icon">☰</span><span class="nav-label">Menu</span>';
+ menu.innerHTML=`<span class="mobile-nav-icon">${iconFor('Menu')}</span><span class="mobile-nav-label">Menu</span>`;
  menu.setAttribute('aria-expanded','false');
  menu.addEventListener('click',()=>{
-  const open=document.body.classList.toggle('mobile-menu-open');
+  const open=!document.body.classList.contains('mobile-menu-open');
+  document.body.classList.toggle('mobile-menu-open',open);
   menu.setAttribute('aria-expanded',String(open));
  });
  bottom.append(menu);
- addAction(bottom,primary,'mobile-bottom-action');
+ bottom.append(actionButton(primary,'mobile-bottom-action side'));
 
+ const sheet=document.createElement('section');
+ sheet.className='mobile-menu-sheet';
+ sheet.setAttribute('aria-label',isAdmin?'Admin menu':'User menu');
+ sheet.innerHTML=`<div class="mobile-menu-heading"><h2>${isAdmin?'Admin menu':'Menu'}</h2><button type="button" class="mobile-menu-close" aria-label="Close menu">×</button></div><div class="mobile-menu-grid"></div><div class="mobile-menu-footer"></div>`;
+ const grid=sheet.querySelector('.mobile-menu-grid');
  [...source.querySelectorAll('button')].forEach(button=>{
-  if(button===overview||button===primary)return;
-  const clone=document.createElement('button');
-  clone.type='button';
   const label=button.querySelector('.nav-label')?.textContent||button.textContent.trim();
-  clone.textContent=label;
-  clone.addEventListener('click',()=>trigger(button));
-  top.append(clone);
+  if(button===overview||button===primary)return;
+  const item=document.createElement('button');
+  item.type='button';
+  item.className='mobile-menu-item';
+  item.innerHTML=`<span class="mobile-menu-icon">${iconFor(label)}</span><span>${label}</span>`;
+  item.addEventListener('click',()=>trigger(button));
+  grid.append(item);
  });
+ const footer=sheet.querySelector('.mobile-menu-footer');
+ const originalFooter=document.querySelector('.sidebar-footer');
+ if(originalFooter){
+  [...originalFooter.querySelectorAll('button,a')].forEach(control=>{
+   const clone=control.cloneNode(true);
+   clone.className='mobile-footer-action';
+   clone.addEventListener('click',event=>{
+    event.preventDefault();
+    if(control.tagName==='A')location.href=control.href;
+    else control.click();
+   });
+   footer.append(clone);
+  });
+ }
+ sheet.querySelector('.mobile-menu-close').addEventListener('click',closeMenu);
 
- const close=document.createElement('button');
- close.type='button';
- close.className='mobile-drawer-close';
- close.setAttribute('aria-label','Close menu');
- close.textContent='×';
- close.addEventListener('click',()=>document.body.classList.remove('mobile-menu-open'));
- source.before(close);
-
- document.body.append(top,bottom);
  const backdrop=document.createElement('div');
  backdrop.className='mobile-menu-backdrop';
- backdrop.addEventListener('click',()=>document.body.classList.remove('mobile-menu-open'));
- document.body.append(backdrop);
+ backdrop.addEventListener('click',closeMenu);
+ document.body.append(backdrop,sheet,bottom);
+
+ function closeMenu(){
+  document.body.classList.remove('mobile-menu-open');
+  menu.setAttribute('aria-expanded','false');
+ }
+ window.closeMobileMenu=closeMenu;
 }
 
 initMobileAppNavigation();

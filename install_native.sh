@@ -13,24 +13,18 @@ APP_DIR=/opt/mac-bot-hosting
 apt-get update
 apt-get install -y software-properties-common ca-certificates git nodejs npm rsync curl haproxy
 
-PYTHON_BIN=""
-for candidate in python3.12 python3.11 python3.10; do
-  if command -v "$candidate" >/dev/null 2>&1; then
-    PYTHON_BIN=$(command -v "$candidate")
-    break
-  fi
-done
+grep -rl "ppa.launchpadcontent.net/deadsnakes" /etc/apt/sources.list.d 2>/dev/null |
+  while read -r source_file; do rm -f "$source_file"; done
+apt-get update
 
-if [[ -z "$PYTHON_BIN" ]]; then
-  if ! apt-get install -y python3.12 python3.12-venv python3-pip; then
-    add-apt-repository -y ppa:deadsnakes/ppa
-    apt-get update
-    apt-get install -y python3.12 python3.12-venv python3-pip
-  fi
-  PYTHON_BIN=$(command -v python3.12)
+PYTHON_VERSION=3.12
+UV_BIN=/usr/local/bin/uv
+if [[ ! -x "$UV_BIN" ]]; then
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
 fi
-
-"$PYTHON_BIN" -m pip --version >/dev/null 2>&1 || apt-get install -y python3-pip
+"$UV_BIN" python install "$PYTHON_VERSION"
+PYTHON_BIN=$("$UV_BIN" python find "$PYTHON_VERSION")
+[[ -n "$PYTHON_BIN" ]] || { echo "Could not locate managed Python $PYTHON_VERSION" >&2; exit 1; }
 
 for required in backend frontend db run_native.py deploy/mac-bot-hosting-native.service; do
   [[ -e "$PROJECT_DIR/$required" ]] || { echo "Missing required project path: $required" >&2; exit 1; }
@@ -82,9 +76,9 @@ set_env_value FRONTEND_DIR "$APP_DIR/frontend"
 chmod 600 "$APP_DIR/.env"
 
 rm -rf "$APP_DIR/.venv"
-"$PYTHON_BIN" -m venv "$APP_DIR/.venv"
-"$APP_DIR/.venv/bin/pip" install --upgrade pip
-"$APP_DIR/.venv/bin/pip" install -r "$APP_DIR/backend/requirements.txt"
+"$UV_BIN" venv --python "$PYTHON_BIN" "$APP_DIR/.venv"
+"$UV_BIN" pip install --python "$APP_DIR/.venv/bin/python" --upgrade pip
+"$UV_BIN" pip install --python "$APP_DIR/.venv/bin/python" -r "$APP_DIR/backend/requirements.txt"
 cp "$PROJECT_DIR/deploy/mac-bot-hosting-native.service" /etc/systemd/system/mac-bot-hosting.service
 cat > /etc/haproxy/haproxy.cfg <<'HAPROXY'
 global

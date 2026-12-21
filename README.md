@@ -11,7 +11,7 @@ sudo bash ./install_native.sh
 ```
 
 The installer validates required project files, copies the project to `/opt/mac-bot-hosting`, creates a virtual environment, generates the server `.env`, configures systemd and HAProxy, starts both services, and waits for the public load-balancer health endpoint.
-The installer uses Python 3.10–3.12 (preferring 3.12) for dependency compatibility; Python 3.14 is not used.
+The installer uses uv-managed Python 3.12 for dependency compatibility, independent of Ubuntu's distro codename; Python 3.14 is not used.
 
 Open the app using the VPS public IP:
 

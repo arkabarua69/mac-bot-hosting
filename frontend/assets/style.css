@@ -559,6 +559,8 @@ body.admin-sidebar-collapsed .admin-sidebar .sidebar-footer .admin-panel-link,bo
 .editor-font-controls button{width:28px!important;height:20px!important;padding:0!important;border:0!important;border-radius:4px!important;background:transparent!important;color:#cccccc!important;font-size:10px!important;box-shadow:none!important}
 .editor-font-controls button:hover{background:#373737!important;border:0!important;color:#fff!important}
 #editor-font-value{min-width:30px!important;color:#858585!important;font-size:10px!important;text-align:center!important}
+.bot-editor .editor-delete{background:#2d2d2d!important;border-color:#454545!important;color:#f14c4c!important}
+.bot-editor .editor-delete:hover{background:#3a2323!important;border-color:#8b2d2d!important;color:#ff7b72!important}
 .bot-editor .editor-actions{border-top:1px solid #2b2b2b!important}
 .bot-ref-grid,.bot-ref-col,.bot-editor,.bot-console{border-color:#2b2b2b!important}
 .bot-editor{border-left:1px solid #2b2b2b!important}

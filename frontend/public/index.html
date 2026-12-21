@@ -69,6 +69,6 @@ const fallbackContent={
  try{s=await api('/public/site')}catch(error){loadError=error}
  renderSite(s,null,loadError);
  if(loadError)notify('Could not load live homepage data; showing basic information. '+loadError.message,'error');
- if(localStorage.gj){try{const billing=await api('/auth/billing');if(billing.cycle?.status==='active'&&billing.plan?.id!==undefined)renderSite(s,Number(billing.plan.id),loadError)}catch(error){notify('Could not check the current plan: '+error.message,'error')}}
+ if(localStorage.gj){try{const billing=await api('/auth/billing');if(billing.cycle?.status==='active'&&billing.plan?.id!==undefined)renderSite(s,Number(billing.plan.id),loadError)}catch(error){if(/Invalid or expired token|Account inactive/i.test(error.message)){localStorage.removeItem('gj')}else{notify('Could not check the current plan: '+error.message,'error')}}}
 })();
 </script></body></html>

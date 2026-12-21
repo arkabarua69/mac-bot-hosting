@@ -102,7 +102,7 @@ frontend mac_bot_public
 backend mac_bot_app
     option httpchk GET /healthz
     http-check expect status 200
-    server app-backend 0.0.0.0:8809 check
+    server app-backend 127.0.0.1:8809 check
 HAPROXY
 haproxy -c -f /etc/haproxy/haproxy.cfg
 
@@ -113,7 +113,7 @@ systemctl enable --now haproxy
 sleep 3
 
 for _ in $(seq 1 30); do
-  if curl --noproxy '*' -fsS "http://0.0.0.0:8808/healthz" >/dev/null; then
+  if curl --noproxy '*' -fsS "http://127.0.0.1:8808/healthz" >/dev/null; then
     echo "Native app and load balancer installed."
     echo "Check: systemctl status mac-bot-hosting haproxy"
     echo "Open: http://<VPS_PUBLIC_IP>:8808"

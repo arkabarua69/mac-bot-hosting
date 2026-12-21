@@ -81,7 +81,13 @@ rm -rf "$APP_DIR/.venv"
 "$UV_BIN" venv --python "$PYTHON_BIN" "$APP_DIR/.venv"
 "$UV_BIN" pip install --python "$APP_DIR/.venv/bin/python" --upgrade pip
 "$UV_BIN" pip install --python "$APP_DIR/.venv/bin/python" -r "$APP_DIR/backend/requirements.txt"
-cp "$PROJECT_DIR/deploy/mac-bot-hosting-native.service" /etc/systemd/system/mac-bot-hosting.service
+systemctl stop mac-bot-hosting.service 2>/dev/null || true
+if [[ -f /etc/systemd/system/mac-bot-hosting.service ]]; then
+  cp -a /etc/systemd/system/mac-bot-hosting.service "/etc/systemd/system/mac-bot-hosting.service.backup.$(date +%s)"
+fi
+install -m 0644 "$PROJECT_DIR/deploy/mac-bot-hosting-native.service" /etc/systemd/system/mac-bot-hosting.service
+grep -q "ExecStart=.*/opt/mac-bot-hosting/.venv/bin/python /opt/mac-bot-hosting/run_native.py" /etc/systemd/system/mac-bot-hosting.service ||
+  { echo "Native systemd unit was not installed correctly" >&2; exit 1; }
 cat > /etc/haproxy/haproxy.cfg <<'HAPROXY'
 global
     log /dev/log local0
@@ -107,8 +113,9 @@ HAPROXY
 haproxy -c -f /etc/haproxy/haproxy.cfg
 
 systemctl daemon-reload
-systemctl enable --now mac-bot-hosting
-systemctl enable --now haproxy
+systemctl enable mac-bot-hosting haproxy
+systemctl restart mac-bot-hosting
+systemctl restart haproxy
 
 sleep 3
 
